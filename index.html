@@ -5,12 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Boutik Crédit Pro</title>
 <link rel="manifest" href="manifest.json">
-<link href="https://googleapis.com" rel="stylesheet">
 <style>
 :root{--bg:#f2f5ef;--sf:#fff;--tx:#14231a;--mu:#5d6b62;--br:#0f5132;--brt:#fff;--ac:#f2a900;--rd:#b3261e;--ln:#dfe6dc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1a14;--sf:#1a2a21;--tx:#eef3ee;--mu:#9bb0a2;--br:#4fbf86;--brt:#06180e;--ac:#f2b72a;--rd:#ff8a80;--ln:#2b3f33}}
 *,*:before,*:after{box-sizing:inherit}
-body{margin:0;background:var(--bg);color:var(--tx);font:500 16px/1.4 "Bricolage Grotesque",system-ui,sans-serif;padding-bottom:90px}
+body{margin:0;background:var(--bg);color:var(--tx);font:500 16px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-bottom:90px}
 main{max-width:560px;margin:0 auto;padding:16px}
 h1{font-size:22px;margin:0 0 12px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
 h2{font-size:18px;margin:20px 0 8px;font-weight:800}
@@ -22,7 +21,7 @@ h2{font-size:18px;margin:20px 0 8px;font-weight:800}
 .amt{font-weight:800;white-space:nowrap}.neg{color:var(--rd)}.pos{color:#1fa855}
 button,.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:13px 16px;background:var(--br);color:var(--brt);cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
 .alt{background:transparent;color:var(--br);border:2px solid var(--br)}
-.wa{background:#1fa855;color:#fff}.danger{background:var(--rd);color:#fff}
+.wa{background:#1fa855;color:#fff}
 .full{width:100%;margin-top:8px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 input,select{font:inherit;width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--ln);background:var(--sf);color:var(--tx);margin:4px 0 10px}
@@ -37,13 +36,15 @@ nav button.on{color:var(--br);box-shadow:inset 0 3px 0 var(--ac)}
 .tog{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .tog button{background:var(--sf);color:var(--tx);border:2px solid var(--ln);padding:10px 6px;font-size:14px}
 .tog button.on{border-color:var(--br);color:var(--br);background:var(--bg)}
-.ex{font-size:13px;color:var(--mu);text-align:center;margin-top:16px}
+.ex{font-size:13px;color:var(--mu);text-align:center;margin-top:14px}
 .thumb{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--ln);flex-shrink:0}
 .p-info{display:flex;align-items:center;gap:12px;flex:1}
 .cart-box{background:var(--sf);border:2px solid var(--br);border-radius:16px;padding:14px;margin:12px 0}
 .cart-item{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed var(--ln);font-size:15px}
 .alert-box{background:#fff3cd;color:#664d03;border:1px solid #ffecb5;padding:12px;border-radius:12px;font-size:14px;margin-bottom:12px}
 .role-pill{font-size:12px;padding:4px 10px;border-radius:20px;background:var(--ln);color:var(--tx)}
+.inst-box{background:var(--ac);color:#14231a;padding:14px;border-radius:16px;margin-bottom:14px;font-weight:700;text-align:center}
+.lock-screen{text-align:center;padding:30px 16px}
 </style>
 </head>
 <body>
@@ -52,11 +53,19 @@ nav button.on{color:var(--br);box-shadow:inset 0 3px 0 var(--ac)}
 <div id="o"></div>
 
 <script>
-var S, V='dettes', C=null, MODE='cash', K='bc-pro-v1', CART=[], HF='all', HD='';
+/* CONFIGURATION LICENCE & VENDEUR (MODIFIEZ VOTRE NUMERO ICI) */
+var MON_NUMERO_MOMO = "0197000000";
+var PRIX_LICENCE = "3 000 FCFA";
+var JOURS_ESSAI = 7;
+var CODES_VALIDES = ["22901", "20260", "88412", "55903", "99229"];
+
+var S, V='dettes', C=null, MODE='cash', K='bc-pro-v1', CART=[], HF='all', HD='', deferredPrompt=null;
 
 function seed(){
   var n=Date.now();
   return {
+    installedAt: n,
+    activated: false,
     clients:[
       {id:1,name:'Mama Félicité',phone:'0197000001',tx:[{t:n-86400000*3,k:'c',a:4500,n:'Riz, huile'}]},
       {id:2,name:'Koffi (voisin)',phone:'0197000002',tx:[{t:n-86400000,k:'c',a:2000,n:'Sucre'}]}
@@ -77,6 +86,7 @@ function seed(){
 
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S) S=seed();
+if(!S.installedAt){S.installedAt=Date.now();}
 S.clients=S.clients||[]; S.products=S.products||[]; S.sales=S.sales||[];
 S.expenses=S.expenses||[]; S.mon=S.mon||[]; S.cons=S.cons||[];
 var R = S.pin ? 'vendeur' : 'patron';
@@ -90,6 +100,31 @@ function id(){return Date.now()+Math.floor(Math.random()*999)}
 function go(v){V=v;C=null;draw()}
 function sheet(h){document.getElementById('o').innerHTML=h?'<div class="ov" onclick="if(event.target==this)sheet()"><div class="sh">'+h+'</div></div>':''}
 function needsBackup(){return !S.lb || (Date.now()-S.lb > 7*86400000)}
+
+/* CALCUL JOURS RESTANTS ESSAI */
+function getDaysLeft(){
+  if(S.activated) return 999;
+  var passed = (Date.now() - S.installedAt) / 86400000;
+  return Math.max(0, Math.ceil(JOURS_ESSAI - passed));
+}
+
+/* GESTION INSTALLATION MOBILE */
+window.addEventListener('beforeinstallprompt', function(ev){
+  ev.preventDefault();
+  deferredPrompt = ev;
+  draw();
+});
+function installApp(){
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function(){deferredPrompt=null;draw();});
+  } else {
+    alert('Pour installer sans internet :\n1. Touchez les 3 petits points (⋮) en haut à droite de votre navigateur.\n2. Appuyez sur "Ajouter à l’écran d’accueil" ou "Installer l’application".');
+  }
+}
+function isStandalone(){
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
 
 /* COMPRESSION PHOTO PRODUIT */
 function handleImg(input, targetId){
@@ -112,47 +147,35 @@ function handleImg(input, targetId){
 }
 
 function draw(){
+  var daysLeft = getDaysLeft();
+
+  /* ECRAN DE BLOCAGE SI ESSAI TERMINE */
+  if(!S.activated && daysLeft <= 0){
+    document.getElementById('n').innerHTML='';
+    document.getElementById('m').innerHTML=
+      '<div class="lock-screen">'+
+      '<div style="font-size:50px">🔒</div>'+
+      '<h1 style="justify-content:center">Période d’essai terminée</h1>'+
+      '<p>Vos données de boutique sont toujours enregistrées en sécurité sur ce téléphone.</p>'+
+      '<div class="big"><small>Activation définitive (à vie)</small><b>'+PRIX_LICENCE+'</b></div>'+
+      '<p>Envoyez <b>'+PRIX_LICENCE+'</b> par MTN MoMo / Celtiis Cash au :<br><b style="font-size:22px">'+MON_NUMERO_MOMO+'</b><br>puis entrez votre code d’activation ci-dessous :</p>'+
+      '<input id="act_code" type="number" inputmode="numeric" placeholder="Entrez le code à 5 chiffres" style="text-align:center;font-size:20px;font-weight:800">'+
+      '<button class="full" onclick="checkActivation()">✓ Débloquer mon application</button>'+
+      '<button class="alt full" style="margin-top:16px" onclick="backup()">💾 Sauvegarder mes données avant</button>'+
+      '</div>';
+    return;
+  }
+
   if(R=='vendeur' && V=='bilan') V='vente';
   var h='', totDettes=S.clients.reduce(function(s,c){return s+Math.max(0,bal(c))},0);
   var roleBadge='<span class="role-pill">'+(R=='patron'?'👑 Patron':'👤 Vendeur')+'</span>';
 
-  /* 1. ONGLET DETTES */
-  if(V=='dettes' && !C){
-    h='<h1>Dettes '+roleBadge+'</h1>';
-    h+='<div class="big"><small>Total dettes à récupérer</small><b>'+f(totDettes)+'</b></div>';
-    h+='<button class="full" onclick="fClient()">+ Nouveau client</button>';
-    h+='<div class="acts"><button class="alt" onclick="go(\'mon\')">Monnaie due ('+S.mon.length+')</button><button class="alt" onclick="go(\'cons\')">Consignes ('+S.cons.length+')</button></div>';
-    S.clients.slice().sort(function(a,b){return bal(b)-bal(a)}).forEach(function(c){
-      var b=bal(c);
-      h+='<button class="row" onclick="C='+c.id+';draw()"><span>'+e(c.name)+'<small>'+e(c.phone||'Sans numéro')+'</small></span><span class="amt '+(b>0?'neg':'')+'">'+f(b)+'</span></button>';
-    });
-    if(!S.clients.length) h+='<p class="ex">Ajoutez votre premier client pour noter ses crédits.</p>';
-  }
-  else if(V=='dettes' && C){
-    var c=S.clients.filter(function(x){return x.id==C})[0];
-    if(!c){C=null;draw();return;}
-    var b=bal(c), p=(c.phone||'').replace(/\D/g,'');
-    if(p && p.length==8) p='22901'+p; else if(p && p.indexOf('229')!=0) p='229'+p;
-    var msg=encodeURIComponent('Bonjour '+c.name+', sauf erreur de ma part, il reste '+f(b)+' à régler à la boutique. Merci !');
-    h='<button class="back" onclick="C=null;draw()">‹ Retour aux clients</button>';
-    h+='<h1>'+e(c.name)+'</h1>';
-    h+='<div class="big"><small>Reste à payer</small><b>'+f(b)+'</b></div>';
-    h+='<div class="acts"><button onclick="fTx('+c.id+',\'c\')">+ Il prend à crédit</button><button class="alt" onclick="fTx('+c.id+',\'p\')">✓ Il paie</button></div>';
-    if(b>0 && p) h+='<a class="btn wa full" target="_blank" rel="noopener" href="https://wa.me+'">📲 Rappel par WhatsApp</a>';
-    if(R=='patron') h+='<button class="alt full" style="border-color:var(--rd);color:var(--rd)" onclick="delC('+c.id+')">Supprimer ce client</button>';
-    h+='<h2>Historique</h2>';
-    c.tx.slice().reverse().forEach(function(x){
-      h+='<div class="row"><span>'+(x.k=='c'?'Crédit':'Paiement '+(x.r?'('+x.r+')':''))+(x.n?' · '+e(x.n):'')+'<small>'+new Date(x.t).toLocaleDateString('fr-FR')+'</small></span><span class="amt '+(x.k=='c'?'neg':'pos')+'">'+(x.k=='c'?'+':'−')+f(x.a)+'</span></div>';
-    });
+  /* BANNIERE INSTALLATION SI PAS ENCORE EN MODE APPLICATION */
+  if(!isStandalone() && V=='dettes' && !C){
+    h+='<div class="inst-box">📲 Mettez Boutik Pro sur votre écran d’accueil pour l’ouvrir sans forfait internet !<button class="full" style="background:#14231a;color:#fff;margin-top:8px" onclick="installApp()">Installer sur mon téléphone</button></div>';
   }
 
-  /* 2. ONGLET VENDRE (AVEC PANIER MULTI-ARTICLES) */
-  else if(V=='vente'){
-    h='<h1>Vendre '+roleBadge+'</h1>';
-    if(!S.products.length){
-      h+='<p>Votre stock est vide. Ajoutez d’abord des produits dans l’onglet Stock.</p>';
-    } else {
-      h+='<label>Choisir un produit</label><select id="sp" onchange="pr()">'+S.products.map(function(p){
-        return '<option value="'+p.id+'">'+e(p.name)+' ('+p.qty+' disp.) · '+f(p.sell)+'</option>';
-      }).join('')+'</select>';
- 
+  /* 1. ONGLET DETTES */
+  if(V=='dettes' && !C){
+    h+='<h1>Dettes '+roleBadge+'</h1>';
+  
